@@ -79,7 +79,7 @@ jobs:
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           aws-region: us-east-1
 
-      - name: Update K8s Deployment YAML
+            - name: Update K8s Deployment YAML
         run: |
           git config user.name "mohan"
           git config user.email "mohanyeluri8@gmail.com"
@@ -91,35 +91,36 @@ jobs:
           path = "Ansible/k8s_deployment.yaml"
           image = os.environ["IMAGE_URI"]
 
-          with open(path, "r") as f:
-              content = f.read()
+          with open(path, "r") as file:
+              lines = file.readlines()
 
-          pattern = re.compile(
-              r"(?m)^([ \t]*image:[ \t]*)(?:(?:docker\.io/)?(?:mohany9/)?(?:myrepo|k8s_ansible)):[^\s#]+"
-          )
+          matches = [
+              i for i, line in enumerate(lines)
+              if re.match(r"^\s*image\s*:", line)
+          ]
 
-          updated, count = pattern.subn(
-              lambda match: match.group(1) + image,
-              content
-          )
-
-          if count != 1:
+          if len(matches) != 1:
               raise SystemExit(
-                  f"Expected one matching image field, found {count}"
+                  f"Expected exactly one image field, found {len(matches)}. "
+                  "Check the deployment YAML."
               )
 
-          with open(path, "w") as f:
-              f.write(updated)
+          i = matches[0]
+          indent = re.match(r"^\s*", lines[i]).group()
+
+          lines[i] = f"{indent}image: {image}\n"
+
+          with open(path, "w") as file:
+              file.writelines(lines)
 
           print("Updated image:", image)
           PY
 
-          git add Ansible/k8s_deployment.yaml
+          cat Ansible/k8s_deployment.yaml
 
-          if ! git diff --cached --quiet; then
-            git commit -m "Update deployment image [skip ci]"
-            git push origin HEAD:main
-          fi
+          git add Ansible/k8s_deployment.yaml
+          git commit -m "Update Kubernetes image [skip ci]"
+          git push origin HEAD:main
 
       - name: Set up Ansible
         run: |
