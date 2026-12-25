@@ -13,7 +13,7 @@ jobs:
     
     env:
       REGISTRY: docker.io
-      IMAGE_NAME: devopshubg333/k8s_ansible
+      IMAGE_NAME: mohany9/myrepo:httpd
 
     steps:
       # === Checkout Code ===
@@ -64,7 +64,6 @@ jobs:
       - name: Push Docker Image
         run: |
           docker push $REGISTRY/$IMAGE_NAME:${{ github.run_number }}
-
       # === Update Kubernetes Deployment manifest ===
       
       - name: Configure AWS credentials
@@ -86,8 +85,8 @@ jobs:
                   
       - name: Update K8s Deployment YAML
         run: |
-          git config user.name "Madhukiran"
-          git config user.email "madhukiran@gmail.com"
+          git config user.name "mohan"
+          git config user.email "mohanyeluri8@gmail.com"
           
           git pull origin main --rebase
           
