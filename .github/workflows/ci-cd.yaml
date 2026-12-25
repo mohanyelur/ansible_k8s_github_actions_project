@@ -12,7 +12,7 @@ jobs:
     runs-on: ubuntu-latest
     
     env:
-      REGISTRY: docker.io
+      REGISTRY: mohany9
       IMAGE_NAME: mohany9/myrepo:httpd
 
     steps:
