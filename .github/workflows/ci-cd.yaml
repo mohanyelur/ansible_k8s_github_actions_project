@@ -79,77 +79,34 @@ jobs:
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           aws-region: us-east-1
 
-            - name: Update K8s Deployment YAML
+      - name: Update K8s Deployment YAML
         run: |
           git config user.name "mohan"
           git config user.email "mohanyeluri8@gmail.com"
-
-          python3 - <<'PY'
-          import os
-          import re
-
-          path = "Ansible/k8s_deployment.yaml"
-          image = os.environ["IMAGE_URI"]
-
-          with open(path, "r") as file:
-              lines = file.readlines()
-
-          matches = [
-              i for i, line in enumerate(lines)
-              if re.match(r"^\s*image\s*:", line)
-          ]
-
-          if len(matches) != 1:
-              raise SystemExit(
-                  f"Expected exactly one image field, found {len(matches)}. "
-                  "Check the deployment YAML."
-              )
-
-          i = matches[0]
-          indent = re.match(r"^\s*", lines[i]).group()
-
-          lines[i] = f"{indent}image: {image}\n"
-
-          with open(path, "w") as file:
-              file.writelines(lines)
-
-          print("Updated image:", image)
-          PY
-
-          cat Ansible/k8s_deployment.yaml
+          
+          git pull origin main --rebase
+          
+          sed -i "s|k8s_ansible:.*|k8s_ansible:${{ github.run_number }}|g" Ansible/k8s_deployment.yaml
 
           git add Ansible/k8s_deployment.yaml
-          git commit -m "Update Kubernetes image [skip ci]"
-          git push origin HEAD:main
+          git commit -m "Update deployment image tag to version ${{ github.run_number }} [skip ci]"
+          git push
 
+      # === Deploy to K8s using Ansible ===
       - name: Set up Ansible
         run: |
-          python3 -m venv "$RUNNER_TEMP/ansible-venv"
-
-          "$RUNNER_TEMP/ansible-venv/bin/pip" install \
-            ansible kubernetes
-
-          "$RUNNER_TEMP/ansible-venv/bin/ansible-galaxy" \
-            collection install kubernetes.core
-
-          echo "$RUNNER_TEMP/ansible-venv/bin" >> "$GITHUB_PATH"
-
-      - name: Configure kubectl
-        uses: azure/setup-kubectl@v4
-
+          sudo apt-get update && sudo apt-get install -y ansible
+          python -m pip install --upgrade pip
+          pip install ansible kubernetes 
+          
       - name: Configure kubeconfig
-        env:
-          KUBECONFIG_DATA: ${{ secrets.KUBECONFIG_DATA }}
         run: |
-          mkdir -p "$HOME/.kube"
-
-          printf '%s' "$KUBECONFIG_DATA" | base64 -d > "$HOME/.kube/config"
-
-          chmod 600 "$HOME/.kube/config"
+          mkdir -p $HOME/.kube 
+          echo "${{ secrets.KUBECONFIG_DATA }}" | base64 -d > $HOME/.kube/config
+          chmod 600 $HOME/.kube/config
 
       - name: Check cluster access
-        run: |
-          kubectl get nodes
+        run: kubectl get nodes
 
       - name: Run Ansible Playbook
         run: |
