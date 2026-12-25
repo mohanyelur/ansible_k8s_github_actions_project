@@ -54,12 +54,17 @@ jobs:
           password: ${{ secrets.DOCKER_PASSWORD }}
 
       - name: Build Docker Image
+        working-directory: Application
+        env:
+          REGISTRY: docker.io
+          IMAGE_NAME: mohany9/myrepo
+          IMAGE_TAG: httpd-${{ github.run_number }}
         run: |
-          cd Application
-
           IMAGE_URI="${REGISTRY}/${IMAGE_NAME}:${IMAGE_TAG}"
 
           echo "IMAGE_URI=${IMAGE_URI}" >> "$GITHUB_ENV"
+
+          echo "Building Docker image: $IMAGE_URI"
 
           docker build -t "$IMAGE_URI" .
 
