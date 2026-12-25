@@ -12,7 +12,7 @@ jobs:
     runs-on: ubuntu-latest
     
     env:
-      REGISTRY: mohany9
+      REGISTRY: docker.io
       IMAGE_NAME: mohany9/myrepo:httpd
 
     steps:
@@ -50,12 +50,12 @@ jobs:
       - name: Build Docker Image
         run: |
           cd Application
-          docker build -t mohany9/$IMAGE_NAME:${{ github.run_number }} .
+          docker build -t $REGISTRY/$IMAGE_NAME:${{ github.run_number }} .
 
       # === Push Docker Image ===
       - name: Push Docker Image
         run: |
-          docker push mohany9/$IMAGE_NAME:${{ github.run_number }}
+          docker push $REGISTRY/$IMAGE_NAME:${{ github.run_number }}
       # === Update Kubernetes Deployment manifest ===
       
       - name: Configure AWS credentials
